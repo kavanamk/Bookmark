@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 import PDFKit
 import UIKit
 import Security
+import Speech
+import AVFoundation
 
 // A native iPad UI starter. Add this file to a new iOS App target in Xcode.
 // UI only: the OpenAI connection and persistent storage are intentionally not connected.
@@ -534,6 +536,7 @@ private struct AgentChatView: View {
     @State private var question = ""
     @State private var messages: [(Bool, String)] = []
     @State private var sending = false
+    @StateObject private var speech = BookmarkSpeechInput()
 
     var body: some View {
         NavigationStack {
@@ -559,6 +562,9 @@ private struct AgentChatView: View {
                 HStack(spacing: 10) {
                     TextField("Ask Bookmark…", text: $question, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
+                    Button { speech.isListening ? speech.stop() : speech.start() } label: {
+                        Image(systemName: speech.isListening ? "stop.circle.fill" : "mic.fill")
+                    }.tint(speech.isListening ? .red : pink)
                     Button { send() } label: { Image(systemName: sending ? "hourglass" : "paperplane.fill") }
                         .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
                 }.padding()
@@ -566,6 +572,7 @@ private struct AgentChatView: View {
             .navigationTitle("Bookmark")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .onChange(of: speech.transcript) { _, value in if !value.isEmpty { question = value } }
     }
 
     private func send() {
@@ -579,8 +586,52 @@ private struct AgentChatView: View {
         request.httpBody = try? JSONEncoder().encode(payload)
         URLSession.shared.dataTask(with: request) { data, _, _ in
             let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer } ?? "I couldn't answer that right now."
-            DispatchQueue.main.async { messages.append((false, answer)); sending = false }
+            DispatchQueue.main.async { messages.append((false, answer)); speech.speak(answer); sending = false }
         }.resume()
+    }
+}
+
+private final class BookmarkSpeechInput: NSObject, ObservableObject, SFSpeechRecognizerDelegate {
+    @Published var transcript = ""
+    @Published var isListening = false
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let audioEngine = AVAudioEngine()
+    private var task: SFSpeechRecognitionTask?
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private let speaker = AVSpeechSynthesizer()
+
+    func speak(_ text: String) {
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.rate = 0.48
+        speaker.speak(utterance)
+    }
+
+    func start() {
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            guard status == .authorized else { return }
+            DispatchQueue.main.async { self?.begin() }
+        }
+    }
+
+    private func begin() {
+        task?.cancel(); request = SFSpeechAudioBufferRecognitionRequest()
+        guard let request else { return }
+        let input = audioEngine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { request.append($0) }
+        recognizer?.recognitionTask(with: request) { [weak self] result, _ in
+            if let text = result?.bestTranscription.formattedString { DispatchQueue.main.async { self?.transcript = text } }
+        }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.record, mode: .measurement, options: .duckOthers)
+        try? session.setActive(true, options: .notifyOthersOnDeactivation)
+        try? audioEngine.start(); isListening = true; transcript = ""
+    }
+
+    func stop() {
+        audioEngine.stop(); audioEngine.inputNode.removeTap(onBus: 0)
+        request?.endAudio(); task?.cancel(); task = nil; request = nil; isListening = false
     }
 }
 
