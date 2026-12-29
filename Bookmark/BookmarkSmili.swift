@@ -384,13 +384,8 @@ struct PDFReaderScreen: View {
 
             GeometryReader { geometry in
                 ZStack {
-                    if isDraggingBookmark {
-                        Rectangle().fill(pink.opacity(0.32)).frame(height: 2)
-                            .shadow(color: pink.opacity(0.7), radius: 5)
-                            .offset(y: bookmarkOffset.height)
-                    }
                     Button { if !isDraggingBookmark { showChat = true } } label: {
-                        Image(systemName: isDraggingBookmark ? "ruler.fill" : "bookmark.fill")
+                        Image(systemName: "bookmark.fill")
                             .font(.title3.weight(.bold)).foregroundStyle(faceColor)
                             .frame(width: 48, height: 48)
                             .background(pink, in: Circle())
