@@ -129,6 +129,18 @@ struct BookmarkRootView: View {
             Text("Hi, I'm Bookmark.").font(.system(size: 45, weight: .semibold))
                 .tracking(-1.8).multilineTextAlignment(.center)
             Text("Your personal reading assistant.").font(.title3).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Use your own API keys")
+                    .font(.headline)
+                Text("Bookmark stores these keys securely on this device and uses them only when you ask the assistant a question. We never save them on the backend.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                HStack(spacing: 14) {
+                    Link("Create an OpenAI key", destination: URL(string: "https://platform.openai.com/api-keys")!)
+                    Link("Create a Tavily key", destination: URL(string: "https://app.tavily.com/home")!)
+                }
+                .font(.footnote.weight(.semibold)).tint(pink)
+            }
+            .padding(15).background(fieldColor, in: RoundedRectangle(cornerRadius: 13))
             VStack(alignment: .leading, spacing: 11) {
                 Text("OpenAI API key").font(.subheadline.weight(.semibold))
                 HStack {
