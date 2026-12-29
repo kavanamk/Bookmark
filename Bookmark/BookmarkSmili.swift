@@ -367,6 +367,7 @@ struct PDFReaderScreen: View {
     @State private var question = ""
     @State private var isSending = false
     @State private var highlightToken = 0
+    @State private var showKeyRepair = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -408,6 +409,9 @@ struct PDFReaderScreen: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showKeyRepair) {
+            KeyRepairView()
+        }
     }
 
     private func readerAction(_ label: String, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -441,10 +445,55 @@ struct PDFReaderScreen: View {
         var request = URLRequest(url: bookmarkAgentURL)
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(payload)
-        URLSession.shared.dataTask(with: request) { data, _, _ in
-            let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer } ?? "The assistant could not answer right now."
-            DispatchQueue.main.async { prompt = answer; isSending = false }
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer }
+            DispatchQueue.main.async {
+                if status == 400 || status == 401 || status == 403 || status >= 500 || answer == nil {
+                    prompt = "Your API key may be expired or the assistant is unavailable."
+                    showKeyRepair = true
+                } else {
+                    prompt = answer
+                }
+                isSending = false
+            }
         }.resume()
+    }
+}
+
+private struct KeyRepairView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var openAI = ""
+    @State private var tavily = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("One of your API keys may be expired or invalid. Replace it below and try again.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Section("OpenAI") {
+                    SecureField("OpenAI API key", text: $openAI)
+                    Link("Create or rotate an OpenAI key", destination: URL(string: "https://platform.openai.com/api-keys")!)
+                }
+                Section("Tavily") {
+                    SecureField("Tavily API key", text: $tavily)
+                    Link("Create or rotate a Tavily key", destination: URL(string: "https://app.tavily.com/home")!)
+                }
+                Button("Save keys") {
+                    if !openAI.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        BookmarkKeychain.save(apiKey: openAI.trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                    if !tavily.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        BookmarkKeychain.save(tavilyKey: tavily.trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                    dismiss()
+                }
+            }
+            .navigationTitle("Update API keys")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
     }
 }
 
