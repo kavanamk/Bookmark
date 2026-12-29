@@ -1,0 +1,11 @@
+.env
+.DS_Store
+__pycache__/
+.venv/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+
+# Keep local credentials out of the repository.
+backend/.env

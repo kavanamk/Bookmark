@@ -17,8 +17,8 @@ private let ink = Color(red: 0.965, green: 0.957, blue: 0.969)
 private let pink = Color(red: 1.0, green: 0.475, blue: 0.70)
 private let fieldColor = Color(red: 0.106, green: 0.102, blue: 0.125)
 private let faceColor = Color(red: 0.13, green: 0.075, blue: 0.12)
-// Simulator: keep 127.0.0.1. Physical iPad: replace with the Mac's LAN IP.
-private let bookmarkAgentURL = URL(string: "http://127.0.0.1:8000/ask")!
+// Hosted LangChain backend used by the app and iPad builds.
+private let bookmarkAgentURL = URL(string: "https://bookmark-7s8b.onrender.com/ask")!
 
 private enum BookmarkKeychain {
     private static let service = "com.bookmark.app"
