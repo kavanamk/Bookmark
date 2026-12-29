@@ -369,6 +369,9 @@ struct PDFReaderScreen: View {
     @State private var highlightToken = 0
     @State private var showKeyRepair = false
     @State private var showChat = false
+    @State private var bookmarkOffset = CGSize.zero
+    @State private var bookmarkDragOrigin = CGSize.zero
+    @State private var isDraggingBookmark = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -379,20 +382,33 @@ struct PDFReaderScreen: View {
             }
             .ignoresSafeArea(edges: .bottom)
 
-            VStack {
-                HStack {
-                    Spacer()
-                    Button { showChat = true } label: {
-                        Image(systemName: "bookmark.fill")
+            GeometryReader { geometry in
+                ZStack {
+                    if isDraggingBookmark {
+                        Rectangle().fill(pink.opacity(0.32)).frame(height: 2)
+                            .shadow(color: pink.opacity(0.7), radius: 5)
+                            .offset(y: bookmarkOffset.height)
+                    }
+                    Button { if !isDraggingBookmark { showChat = true } } label: {
+                        Image(systemName: isDraggingBookmark ? "ruler.fill" : "bookmark.fill")
                             .font(.title3.weight(.bold)).foregroundStyle(faceColor)
                             .frame(width: 48, height: 48)
                             .background(pink, in: Circle())
                             .shadow(color: pink.opacity(0.35), radius: 10, y: 4)
                     }
-                    .padding(.trailing, 18).padding(.top, 12)
+                    .position(x: geometry.size.width - 42 + bookmarkOffset.width,
+                              y: 42 + bookmarkOffset.height)
+                    .gesture(DragGesture().onChanged { value in
+                        isDraggingBookmark = true
+                        bookmarkOffset = CGSize(width: bookmarkDragOrigin.width + value.translation.width,
+                                                height: bookmarkDragOrigin.height + value.translation.height)
+                    }.onEnded { _ in
+                        isDraggingBookmark = false
+                        bookmarkDragOrigin = bookmarkOffset
+                    })
                 }
-                Spacer()
             }
+            .ignoresSafeArea(edges: .bottom)
 
             if hasSelection {
                 VStack(spacing: 10) {
