@@ -368,6 +368,7 @@ struct PDFReaderScreen: View {
     @State private var isSending = false
     @State private var highlightToken = 0
     @State private var showKeyRepair = false
+    @State private var showChat = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -377,6 +378,21 @@ struct PDFReaderScreen: View {
                 if text.isEmpty { prompt = nil }
             }
             .ignoresSafeArea(edges: .bottom)
+
+            VStack {
+                HStack {
+                    Spacer()
+                    Button { showChat = true } label: {
+                        Image(systemName: "bookmark.fill")
+                            .font(.title3.weight(.bold)).foregroundStyle(faceColor)
+                            .frame(width: 48, height: 48)
+                            .background(pink, in: Circle())
+                            .shadow(color: pink.opacity(0.35), radius: 10, y: 4)
+                    }
+                    .padding(.trailing, 18).padding(.top, 12)
+                }
+                Spacer()
+            }
 
             if hasSelection {
                 VStack(spacing: 10) {
@@ -411,6 +427,9 @@ struct PDFReaderScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showKeyRepair) {
             KeyRepairView()
+        }
+        .sheet(isPresented: $showChat) {
+            AgentChatView(bookTitle: title, highlightedText: selectedText)
         }
     }
 
@@ -494,6 +513,63 @@ private struct KeyRepairView: View {
             .navigationTitle("Update API keys")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
+    }
+}
+
+private struct AgentChatView: View {
+    let bookTitle: String
+    let highlightedText: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var question = ""
+    @State private var messages: [(Bool, String)] = []
+    @State private var sending = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        if !highlightedText.isEmpty {
+                            Text("Selected passage\n\"\(highlightedText)\"")
+                                .font(.footnote).foregroundStyle(.secondary)
+                                .padding(12).background(fieldColor, in: RoundedRectangle(cornerRadius: 14))
+                        }
+                        ForEach(Array(messages.enumerated()), id: \.offset) { _, message in
+                            HStack {
+                                if message.0 { Spacer() }
+                                Text(message.1).padding(12)
+                                    .foregroundStyle(message.0 ? faceColor : ink)
+                                    .background(message.0 ? pink : fieldColor, in: RoundedRectangle(cornerRadius: 16))
+                                if !message.0 { Spacer() }
+                            }
+                        }
+                    }.padding()
+                }
+                HStack(spacing: 10) {
+                    TextField("Ask Bookmark…", text: $question, axis: .vertical)
+                        .textFieldStyle(.roundedBorder)
+                    Button { send() } label: { Image(systemName: sending ? "hourglass" : "paperplane.fill") }
+                        .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
+                }.padding()
+            }
+            .navigationTitle("Bookmark")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    private func send() {
+        guard let openAI = BookmarkKeychain.apiKey, let tavily = BookmarkKeychain.tavilyKey else { return }
+        let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        messages.append((true, text)); question = ""; sending = true
+        let payload = AskRequest(highlighted_text: highlightedText.isEmpty ? "(No passage selected.)" : highlightedText,
+                                 question: text, book_title: bookTitle, openai_api_key: openAI, tavily_api_key: tavily, mode: "chat")
+        var request = URLRequest(url: bookmarkAgentURL)
+        request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(payload)
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer } ?? "I couldn't answer that right now."
+            DispatchQueue.main.async { messages.append((false, answer)); sending = false }
+        }.resume()
     }
 }
 
