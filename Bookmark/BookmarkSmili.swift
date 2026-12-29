@@ -371,6 +371,7 @@ struct PDFReaderScreen: View {
     @State private var highlightToken = 0
     @State private var showKeyRepair = false
     @State private var showChat = false
+    @State private var voiceMode = false
     @State private var bookmarkOffset = CGSize.zero
     @State private var bookmarkDragOrigin = CGSize.zero
     @State private var isDraggingBookmark = false
@@ -386,13 +387,21 @@ struct PDFReaderScreen: View {
 
             GeometryReader { geometry in
                 ZStack {
-                    Button { if !isDraggingBookmark { showChat = true } } label: {
-                        Image(systemName: "bookmark.fill")
-                            .font(.title3.weight(.bold)).foregroundStyle(faceColor)
-                            .frame(width: 48, height: 48)
-                            .background(pink, in: Circle())
-                            .shadow(color: pink.opacity(0.35), radius: 10, y: 4)
+                    HStack(spacing: 7) {
+                        Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
+                            Image(systemName: "bookmark.fill")
+                        }
+                        Button { showChat = true; voiceMode = false } label: {
+                            Image(systemName: "bubble.left.fill")
+                        }
+                        Button { showChat = true; voiceMode = true } label: {
+                            Image(systemName: "mic.fill")
+                        }
                     }
+                    .font(.subheadline.weight(.bold)).foregroundStyle(faceColor)
+                    .frame(height: 48).padding(.horizontal, 13)
+                    .background(pink, in: Capsule())
+                    .shadow(color: pink.opacity(0.35), radius: 10, y: 4)
                     .position(x: geometry.size.width - 42 + bookmarkOffset.width,
                               y: 42 + bookmarkOffset.height)
                     .gesture(DragGesture().onChanged { value in
@@ -442,7 +451,7 @@ struct PDFReaderScreen: View {
             KeyRepairView()
         }
         .sheet(isPresented: $showChat) {
-            AgentChatView(bookTitle: title, highlightedText: selectedText)
+            AgentChatView(bookTitle: title, highlightedText: selectedText, voiceMode: voiceMode)
         }
     }
 
@@ -532,15 +541,24 @@ private struct KeyRepairView: View {
 private struct AgentChatView: View {
     let bookTitle: String
     let highlightedText: String
+    let voiceMode: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var question = ""
     @State private var messages: [(Bool, String)] = []
     @State private var sending = false
     @StateObject private var speech = BookmarkSpeechInput()
+    @State private var mascotPulse = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                VStack(spacing: 4) {
+                    BookmarkMark(size: 30, blushy: true)
+                        .scaleEffect(mascotPulse ? 1.08 : 0.96)
+                        .animation(.easeInOut(duration: 0.35).repeatForever(autoreverses: true), value: mascotPulse)
+                    Text(speech.isListening ? "Listening…" : "Ask Bookmark anything")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding(.top, 10)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if !highlightedText.isEmpty {
@@ -573,6 +591,7 @@ private struct AgentChatView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .onChange(of: speech.transcript) { _, value in if !value.isEmpty { question = value } }
+        .onAppear { if voiceMode { speech.start(); mascotPulse = true } }
     }
 
     private func send() {
