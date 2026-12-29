@@ -96,7 +96,7 @@ struct BookmarkMark: View {
 }
 
 struct BookmarkRootView: View {
-    @State private var step = (BookmarkKeychain.apiKey == nil || BookmarkKeychain.tavilyKey == nil) ? 0 : 1
+    @State private var step = UserDefaults.standard.bool(forKey: "bookmark.hasSeenWelcome") ? 1 : 0
     @State private var apiKey = ""
     @State private var tavilyKey = ""
     @State private var revealKey = false
@@ -131,49 +131,12 @@ struct BookmarkRootView: View {
             Text("Hi, I'm Bookmark.").font(.system(size: 45, weight: .semibold))
                 .tracking(-1.8).multilineTextAlignment(.center)
             Text("Your personal reading assistant.").font(.title3).foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Use your own API keys")
-                    .font(.headline)
-                Text("Bookmark stores these keys securely on this device and uses them only when you ask the assistant a question. We never save them on the backend.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                HStack(spacing: 14) {
-                    Link("Create an OpenAI key", destination: URL(string: "https://platform.openai.com/api-keys")!)
-                    Link("Create a Tavily key", destination: URL(string: "https://app.tavily.com/home")!)
-                }
-                .font(.footnote.weight(.semibold)).tint(pink)
-            }
-            .padding(15).background(fieldColor, in: RoundedRectangle(cornerRadius: 13))
-            VStack(alignment: .leading, spacing: 11) {
-                Text("OpenAI API key").font(.subheadline.weight(.semibold))
-                HStack {
-                    Group {
-                        if revealKey { TextField("sk-...", text: $apiKey) }
-                        else { SecureField("sk-...", text: $apiKey) }
-                    }.textInputAutocapitalization(.never).autocorrectionDisabled(true)
-                    Button(revealKey ? "Hide" : "Show") { revealKey.toggle() }
-                        .font(.caption).foregroundStyle(.secondary)
-                }.padding(17).background(fieldColor, in: RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Color.gray.opacity(0.22)))
-                Text("Tavily API key").font(.subheadline.weight(.semibold))
-                SecureField("tvly-...", text: $tavilyKey)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled(true)
-                    .padding(17).background(fieldColor, in: RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Color.gray.opacity(0.22)))
-                action("Activate assistant") {
-                    let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let tavily = tavilyKey.trimmingCharacters(in: .whitespacesAndNewlines)
-                    BookmarkKeychain.save(apiKey: key)
-                    BookmarkKeychain.save(tavilyKey: tavily)
-                    apiKey = ""
-                    tavilyKey = ""
-                    step = 1
-                }
-                    .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || tavilyKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Text("UI preview only. Use a sample key, not a real API key.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }.padding(.top, 23)
-            Text("Your key is stored securely on this device.")
-                .font(.footnote).foregroundStyle(.secondary).padding(.top, 7)
+            Text("Read deeply, save what matters, and ask questions without leaving your book.")
+                .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 380)
+            action("Let's get started") {
+                UserDefaults.standard.set(true, forKey: "bookmark.hasSeenWelcome")
+                step = 1
+            }.padding(.top, 18)
         }.frame(maxWidth: 460)
     }
     private var capabilities: some View {
@@ -476,13 +439,9 @@ struct PDFReaderScreen: View {
     }
 
     private func send(mode: String) {
-        guard let openAI = BookmarkKeychain.apiKey, let tavily = BookmarkKeychain.tavilyKey else {
-            prompt = "Add your OpenAI and Tavily keys first."
-            return
-        }
         isSending = true
         let payload = AskRequest(highlighted_text: selectedText, question: question.isEmpty ? "Define this." : question,
-                                 book_title: title, openai_api_key: openAI, tavily_api_key: tavily, mode: mode)
+                                 book_title: title, mode: mode)
         var request = URLRequest(url: bookmarkAgentURL)
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(payload)
@@ -595,11 +554,10 @@ private struct AgentChatView: View {
     }
 
     private func send() {
-        guard let openAI = BookmarkKeychain.apiKey, let tavily = BookmarkKeychain.tavilyKey else { return }
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         messages.append((true, text)); question = ""; sending = true
         let payload = AskRequest(highlighted_text: highlightedText.isEmpty ? "(No passage selected.)" : highlightedText,
-                                 question: text, book_title: bookTitle, openai_api_key: openAI, tavily_api_key: tavily, mode: "chat")
+                                 question: text, book_title: bookTitle, mode: "chat")
         var request = URLRequest(url: bookmarkAgentURL)
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(payload)
@@ -656,7 +614,7 @@ private final class BookmarkSpeechInput: NSObject, ObservableObject, SFSpeechRec
 
 private struct AskRequest: Codable {
     let highlighted_text: String; let question: String; let book_title: String
-    let openai_api_key: String; let tavily_api_key: String; let mode: String
+    let mode: String
 }
 private struct AskResponse: Codable { let answer: String }
 
