@@ -417,7 +417,10 @@ struct PDFReaderScreen: View {
                     }
                     HStack(spacing: 10) {
                         readerAction("Highlight", "square.and.arrow.down") { highlightToken += 1; saveHighlight() }
-                        readerAction("Define", "textformat") { send(mode: "define") }
+                        if selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            .split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count == 1 {
+                            readerAction("Define", "textformat") { send(mode: "define") }
+                        }
                     }
                     .padding(8).background(.ultraThinMaterial, in: Capsule())
                 }
