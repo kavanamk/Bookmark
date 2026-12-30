@@ -362,21 +362,21 @@ struct PDFReaderScreen: View {
 
             GeometryReader { geometry in
                 ZStack {
-                    HStack(spacing: 7) {
+                    HStack(spacing: 8) {
                         Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
-                            Image(systemName: "bookmark.fill")
+                            Image("Bookmark").resizable().scaledToFit().frame(width: 62, height: 76)
                         }
-                        Button { showChat = true; voiceMode = false } label: {
-                            Image(systemName: "bubble.left.fill")
-                        }
-                        Button { showChat = true; voiceMode = true } label: {
-                            Image(systemName: "mic.fill")
+                        VStack(spacing: 6) {
+                            Button { showChat = true; voiceMode = false } label: {
+                                Image("ChatBubble").resizable().scaledToFit().padding(9)
+                            }.frame(width: 38, height: 38)
+                            Button { showChat = true; voiceMode = true } label: {
+                                Image("Microphone").resizable().scaledToFit().padding(9)
+                            }.frame(width: 38, height: 38)
                         }
                     }
-                    .font(.subheadline.weight(.bold)).foregroundStyle(faceColor)
-                    .frame(height: 48).padding(.horizontal, 13)
-                    .background(pink, in: Capsule())
-                    .shadow(color: pink.opacity(0.35), radius: 10, y: 4)
+                    .padding(7).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17))
+                    .shadow(color: pink.opacity(0.28), radius: 10, y: 4)
                     .position(x: geometry.size.width - 42 + bookmarkOffset.width,
                               y: 42 + bookmarkOffset.height)
                     .gesture(DragGesture().onChanged { value in
