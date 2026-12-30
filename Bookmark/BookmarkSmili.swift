@@ -425,7 +425,7 @@ struct PDFReaderScreen: View {
                             }.frame(width: 38, height: 38)
                         }
                     }
-                    .padding(7).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17))
+                    .padding(7)
                     .shadow(color: pink.opacity(0.28), radius: 10, y: 4)
                     .position(x: geometry.size.width - 42 + bookmarkOffset.width,
                               y: 42 + bookmarkOffset.height)
