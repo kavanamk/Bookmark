@@ -205,6 +205,11 @@ struct BookmarkLibraryView: View {
             && (search.isEmpty || book.title.localizedCaseInsensitiveContains(search))
         }
     }
+    private var visibleFolders: [String] {
+        folders.filter { folder in
+            selected == "Home" && (search.isEmpty || folder.localizedCaseInsensitiveContains(search))
+        }
+    }
     var body: some View {
         NavigationSplitView {
             List(selection: $selected) {
@@ -256,7 +261,28 @@ struct BookmarkLibraryView: View {
                     TextField("Search books", text: $search).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
                 }.padding(.bottom, 15)
                 Divider()
-                if visibleBooks.isEmpty {
+                if selected == "Home" && !visibleFolders.isEmpty {
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 22)], spacing: 25) {
+                            ForEach(visibleFolders, id: \.self) { folder in
+                                Button { selected = folder } label: {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        Image(systemName: "folder.fill")
+                                            .font(.system(size: 58))
+                                            .foregroundStyle(pink)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                        Text(folder.split(separator: "/").last.map(String.init) ?? folder)
+                                            .font(.headline).lineLimit(2)
+                                        Text("\(books.filter { $0.folder == folder }.count) book")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }.padding(18)
+                                    .background(fieldColor, in: RoundedRectangle(cornerRadius: 16))
+                                    .foregroundStyle(ink)
+                                }.buttonStyle(.plain)
+                            }
+                        }.padding(.vertical, 25)
+                    }
+                } else if visibleBooks.isEmpty {
                     Spacer()
                     BookmarkMark(size: 66, blushy: true)
                     Text(search.isEmpty ? "Nothing here yet." : "No matching books.").font(.title3.bold()).padding(.top, 13)
