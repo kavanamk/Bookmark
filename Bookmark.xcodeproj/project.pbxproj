@@ -8,11 +8,39 @@
 
 /* Begin PBXFileReference section */
 		5DD30C4430E43BB100CEE4DC /* Bookmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bookmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A100000130E43BB100CEE4DC /* Bookmark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Bookmark.png; sourceTree = "<group>"; };
+		A100000230E43BB100CEE4DC /* ChatBubble.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ChatBubble.png; sourceTree = "<group>"; };
+		A100000330E43BB100CEE4DC /* Microphone.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Microphone.png; sourceTree = "<group>"; };
+		A100000430E43BB100CEE4DC /* Highlight.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Highlight.png; sourceTree = "<group>"; };
+		A100000530E43BB100CEE4DC /* Define.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Define.png; sourceTree = "<group>"; };
+		A100000630E43BB100CEE4DC /* AskAI.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AskAI.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXBuildFile section */
+		A100001130E43BB100CEE4DC /* Bookmark.png in Resources */ = {isa = PBXBuildFile; fileRef = A100000130E43BB100CEE4DC /* Bookmark.png */; };
+		A100001230E43BB100CEE4DC /* ChatBubble.png in Resources */ = {isa = PBXBuildFile; fileRef = A100000230E43BB100CEE4DC /* ChatBubble.png */; };
+		A100001330E43BB100CEE4DC /* Microphone.png in Resources */ = {isa = PBXBuildFile; fileRef = A100000330E43BB100CEE4DC /* Microphone.png */; };
+		A100001430E43BB100CEE4DC /* Highlight.png in Resources */ = {isa = PBXBuildFile; fileRef = A100000430E43BB100CEE4DC /* Highlight.png */; };
+		A100001530E43BB100CEE4DC /* Define.png in Resources */ = {isa = PBXBuildFile; fileRef = A100000530E43BB100CEE4DC /* Define.png */; };
+		A100001630E43BB100CEE4DC /* AskAI.png in Resources */ = {isa = PBXBuildFile; fileRef = A100000630E43BB100CEE4DC /* AskAI.png */; };
+/* End PBXBuildFile section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5DD30C4630E43BB100CEE4DC /* Bookmark */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Bookmark;
+			sourceTree = "<group>";
+		};
+		A100002030E43BB100CEE4DC /* Reader image assets */ = {
+			isa = PBXGroup;
+			children = (
+				A100000130E43BB100CEE4DC /* Bookmark.png */,
+				A100000230E43BB100CEE4DC /* ChatBubble.png */,
+				A100000330E43BB100CEE4DC /* Microphone.png */,
+				A100000430E43BB100CEE4DC /* Highlight.png */,
+				A100000530E43BB100CEE4DC /* Define.png */,
+				A100000630E43BB100CEE4DC /* AskAI.png */,
+			);
 			path = Bookmark;
 			sourceTree = "<group>";
 		};
@@ -33,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				5DD30C4630E43BB100CEE4DC /* Bookmark */,
+				A100002030E43BB100CEE4DC /* Reader image assets */,
 				5DD30C4530E43BB100CEE4DC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -109,6 +138,12 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A100001130E43BB100CEE4DC /* Bookmark.png in Resources */,
+				A100001230E43BB100CEE4DC /* ChatBubble.png in Resources */,
+				A100001330E43BB100CEE4DC /* Microphone.png in Resources */,
+				A100001430E43BB100CEE4DC /* Highlight.png in Resources */,
+				A100001530E43BB100CEE4DC /* Define.png in Resources */,
+				A100001630E43BB100CEE4DC /* AskAI.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +286,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LDQY6GU6YV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Bookmark uses the microphone for voice questions.";
@@ -284,6 +320,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LDQY6GU6YV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Bookmark uses the microphone for voice questions.";

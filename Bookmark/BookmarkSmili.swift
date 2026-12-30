@@ -20,6 +20,13 @@ private let ink = Color(red: 0.965, green: 0.957, blue: 0.969)
 private let pink = Color(red: 1.0, green: 0.475, blue: 0.70)
 private let fieldColor = Color(red: 0.106, green: 0.102, blue: 0.125)
 private let faceColor = Color(red: 0.13, green: 0.075, blue: 0.12)
+private func bundledPNG(_ name: String) -> Image {
+    guard let path = Bundle.main.path(forResource: name, ofType: "png"),
+          let image = UIImage(contentsOfFile: path) else {
+        return Image(systemName: "photo")
+    }
+    return Image(uiImage: image)
+}
 // Hosted LangChain backend used by the app and iPad builds.
 private let bookmarkAgentURL = URL(string: "https://bookmark-7s8b.onrender.com/ask")!
 
@@ -410,7 +417,7 @@ struct PDFReaderScreen: View {
                 ZStack {
                     HStack(spacing: 8) {
                         Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
-                            Image("Bookmark")
+                            bundledPNG("Bookmark")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 62, height: 76)
@@ -418,10 +425,10 @@ struct PDFReaderScreen: View {
                         }
                         VStack(spacing: 6) {
                             Button { showChat = true; voiceMode = false } label: {
-                                Image("ChatBubble").resizable().scaledToFit().padding(9)
+                                bundledPNG("ChatBubble").resizable().scaledToFit().padding(9)
                             }.frame(width: 38, height: 38)
                             Button { showChat = true; voiceMode = true } label: {
-                                Image("Microphone").resizable().scaledToFit().padding(9)
+                                bundledPNG("Microphone").resizable().scaledToFit().padding(9)
                             }.frame(width: 38, height: 38)
                         }
                     }
@@ -454,7 +461,7 @@ struct PDFReaderScreen: View {
                     HStack(spacing: 8) {
                         readerImageAction("Highlight", "Highlight") { highlightToken += 1; saveHighlight() }
                         Button { showChat = true; voiceMode = false } label: {
-                            Image("AskAI").resizable().scaledToFit().frame(width: 58, height: 58)
+                            bundledPNG("AskAI").resizable().scaledToFit().frame(width: 58, height: 58)
                         }
                         if selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
                             .split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count == 1 {
@@ -487,7 +494,7 @@ struct PDFReaderScreen: View {
 
     private func readerImageAction(_ label: String, _ image: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(image).resizable().scaledToFit().frame(width: 58, height: 58)
+            bundledPNG(image).resizable().scaledToFit().frame(width: 58, height: 58)
         }.accessibilityLabel(label)
     }
 
