@@ -433,6 +433,21 @@ struct BookmarkLibraryView: View {
         }
         .onAppear { loadLibrary() }
         .tint(pink)
+        .fullScreenCover(item: $reading) { book in
+            NavigationStack {
+                PDFReaderScreen(url: book.url, title: book.title)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button { reading = nil } label: {
+                                Image(systemName: "xmark.circle.fill")
+                            }
+                        }
+                    }
+            }
+        }
+        .fullScreenCover(item: $readingHighlights) { file in
+            HighlightsReader(url: file)
+        }
     }
 
     private func loadLibrary() {
