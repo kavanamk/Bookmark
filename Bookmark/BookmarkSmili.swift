@@ -210,6 +210,12 @@ struct BookmarkLibraryView: View {
             selected == "Home" && (search.isEmpty || folder.localizedCaseInsensitiveContains(search))
         }
     }
+    private var homeRoot: URL {
+        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let home = root.appendingPathComponent("Home", isDirectory: true)
+        try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        return home
+    }
     var body: some View {
         NavigationSplitView {
             List(selection: $selected) {
@@ -326,7 +332,7 @@ struct BookmarkLibraryView: View {
                     for source in try result.get() {
                         let authorized = source.startAccessingSecurityScopedResource()
                         defer { if authorized { source.stopAccessingSecurityScopedResource() } }
-                        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                        let root = homeRoot
                         let parent = selected == nil || selected == "Home" ? root : root.appendingPathComponent(selected!)
                         let folderName = source.deletingPathExtension().lastPathComponent
                         let directory = parent.appendingPathComponent(folderName, isDirectory: true)
@@ -375,7 +381,17 @@ struct BookmarkLibraryView: View {
     }
 
     private func loadLibrary() {
-        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let root = homeRoot
+        let legacyFolder = documents.appendingPathComponent("The Copernican Revolution", isDirectory: true)
+        let newFolder = root.appendingPathComponent("Thomas S. Copernican Revolution", isDirectory: true)
+        if FileManager.default.fileExists(atPath: legacyFolder.path), !FileManager.default.fileExists(atPath: newFolder.path) {
+            try? FileManager.default.moveItem(at: legacyFolder, to: newFolder)
+        }
+        let oldNamedFolder = documents.appendingPathComponent("Thomas S. Copernican Revolution", isDirectory: true)
+        if FileManager.default.fileExists(atPath: oldNamedFolder.path), !FileManager.default.fileExists(atPath: newFolder.path) {
+            try? FileManager.default.moveItem(at: oldNamedFolder, to: newFolder)
+        }
         if let bundled = Bundle.main.url(forResource: "kuhn-thomas-s-the-copernican-revolution", withExtension: "pdf") {
             let folderName = "Thomas S. Copernican Revolution"
             let folder = root.appendingPathComponent(folderName, isDirectory: true)
