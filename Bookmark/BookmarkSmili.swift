@@ -282,20 +282,7 @@ struct BookmarkLibraryView: View {
             }.padding(32).background(paper).foregroundStyle(ink)
         }.tint(pink)
             .onAppear {
-                if books.isEmpty, let bundled = Bundle.main.url(forResource: "kuhn-thomas-s-the-copernican-revolution", withExtension: "pdf") {
-                    let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                    let folderName = "The Copernican Revolution"
-                    let folder = root.appendingPathComponent(folderName, isDirectory: true)
-                    let savedPDF = folder.appendingPathComponent("Thomas S The Copernican Revolution.pdf")
-                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    if !FileManager.default.fileExists(atPath: savedPDF.path) {
-                        try? FileManager.default.copyItem(at: bundled, to: savedPDF)
-                    }
-                    if FileManager.default.fileExists(atPath: savedPDF.path) {
-                        if !folders.contains(folderName) { folders.append(folderName) }
-                        books = [BookmarkBook(url: savedPDF, folder: folderName)]
-                    }
-                }
+                loadLibrary()
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
                 do {
@@ -308,9 +295,14 @@ struct BookmarkLibraryView: View {
                         let directory = parent.appendingPathComponent(folderName, isDirectory: true)
                         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                         let destination = directory.appendingPathComponent(source.lastPathComponent)
+                        if FileManager.default.fileExists(atPath: destination.path) {
+                            try FileManager.default.removeItem(at: destination)
+                        }
                         try FileManager.default.copyItem(at: source, to: destination)
+                        createHighlightsFile(in: directory, for: destination)
                         let folderPath = selected == nil || selected == "Home" ? folderName : selected! + "/" + folderName
                         if !folders.contains(folderPath) { folders.append(folderPath) }
+                        books.removeAll { $0.url.path == destination.path }
                         books.append(BookmarkBook(url: destination, folder: folderPath))
                     }
                 } catch { importError = error.localizedDescription }
@@ -343,6 +335,46 @@ struct BookmarkLibraryView: View {
                         }
                 }
             }
+    }
+
+    private func loadLibrary() {
+        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let bundled = Bundle.main.url(forResource: "kuhn-thomas-s-the-copernican-revolution", withExtension: "pdf") {
+            let folderName = "Thomas S. Copernican Revolution"
+            let folder = root.appendingPathComponent(folderName, isDirectory: true)
+            let legacyFolder = root.appendingPathComponent("The Copernican Revolution", isDirectory: true)
+            if FileManager.default.fileExists(atPath: legacyFolder.path), !FileManager.default.fileExists(atPath: folder.path) {
+                try? FileManager.default.moveItem(at: legacyFolder, to: folder)
+            }
+            let savedPDF = folder.appendingPathComponent("Thomas S The Copernican Revolution.pdf")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if !FileManager.default.fileExists(atPath: savedPDF.path) { try? FileManager.default.copyItem(at: bundled, to: savedPDF) }
+            createHighlightsFile(in: folder, for: savedPDF)
+        }
+        var foundBooks: [BookmarkBook] = []
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey]
+        if let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) {
+            for case let file as URL in enumerator where file.pathExtension.lowercased() == "pdf" {
+                let relative = file.path.replacingOccurrences(of: root.path + "/", with: "")
+                let components = relative.split(separator: "/").map(String.init)
+                let folderPath = components.dropLast().joined(separator: "/")
+                createHighlightsFile(in: file.deletingLastPathComponent(), for: file)
+                foundBooks.append(BookmarkBook(url: file, folder: folderPath.isEmpty ? nil : folderPath))
+            }
+        }
+        books = foundBooks
+        folders = Array(Set(foundBooks.compactMap(\.folder).flatMap { path in
+            let parts = path.split(separator: "/").map(String.init)
+            return (1...parts.count).map { Array(parts.prefix($0)).joined(separator: "/") }
+        })).sorted()
+    }
+
+    private func createHighlightsFile(in folder: URL, for pdf: URL) {
+        let highlights = folder.appendingPathComponent(pdf.deletingPathExtension().lastPathComponent + "_highlights.md")
+        if !FileManager.default.fileExists(atPath: highlights.path) {
+            let header = "# Highlights — \(pdf.deletingPathExtension().lastPathComponent)\n\n"
+            try? header.data(using: .utf8)?.write(to: highlights)
+        }
     }
 }
 
@@ -378,10 +410,11 @@ struct PDFReaderScreen: View {
                 ZStack {
                     HStack(spacing: 8) {
                         Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
-                            Image(systemName: "bookmark.fill")
-                                .font(.system(size: 38, weight: .bold))
-                                .foregroundStyle(pink)
+                            Image("Bookmark")
+                                .resizable()
+                                .scaledToFit()
                                 .frame(width: 62, height: 76)
+                                .contentShape(Rectangle())
                         }
                         VStack(spacing: 6) {
                             Button { showChat = true; voiceMode = false } label: {
@@ -480,8 +513,8 @@ struct PDFReaderScreen: View {
         request.httpBody = try? JSONEncoder().encode(payload)
         URLSession.shared.dataTask(with: request) { data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer }
             DispatchQueue.main.async {
+                let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer }
                 if status == 400 || status == 401 || status == 403 || status >= 500 || answer == nil {
                     prompt = "Your API key may be expired or the assistant is unavailable."
                     showKeyRepair = true
@@ -553,6 +586,7 @@ private struct AgentChatView: View {
     @State private var sending = false
     @StateObject private var speech = BookmarkSpeechInput()
     @State private var mascotPulse = false
+    private let sessionID = UUID().uuidString
 
     var body: some View {
         NavigationStack {
@@ -612,8 +646,10 @@ private struct AgentChatView: View {
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(payload)
         URLSession.shared.dataTask(with: request) { data, _, _ in
-            let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer } ?? "I couldn't answer that right now."
-            DispatchQueue.main.async { messages.append((false, answer)); speech.speak(answer); sending = false }
+            DispatchQueue.main.async {
+                let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer } ?? "I couldn't answer that right now."
+                messages.append((false, answer)); speech.speak(answer); sending = false
+            }
         }.resume()
     }
 }
