@@ -486,11 +486,24 @@ struct PDFReaderScreen: View {
                     prompt = "Your API key may be expired or the assistant is unavailable."
                     showKeyRepair = true
                 } else {
+                    if mode == "define", let answer { saveVocabularyWord(selectedText, definition: answer) }
                     prompt = answer
                 }
                 isSending = false
             }
         }.resume()
+    }
+
+    private func saveVocabularyWord(_ word: String, definition: String) {
+        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let file = root.appendingPathComponent("vocabulary.md")
+        let entry = "\n## \(word.trimmingCharacters(in: .whitespacesAndNewlines))\n\n\(definition)\n"
+        guard let data = entry.data(using: .utf8) else { return }
+        if FileManager.default.fileExists(atPath: file.path), let handle = try? FileHandle(forWritingTo: file) {
+            try? handle.seekToEnd(); try? handle.write(contentsOf: data); handle.closeFile()
+        } else {
+            try? data.write(to: file)
+        }
     }
 }
 
