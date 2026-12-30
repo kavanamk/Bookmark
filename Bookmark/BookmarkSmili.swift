@@ -358,6 +358,7 @@ struct PDFReaderScreen: View {
     @State private var highlightToken = 0
     @State private var showKeyRepair = false
     @State private var showChat = false
+    private let sessionID = UUID().uuidString
     @State private var voiceMode = false
     @State private var bookmarkOffset = CGSize.zero
     @State private var bookmarkDragOrigin = CGSize.zero
@@ -473,7 +474,7 @@ struct PDFReaderScreen: View {
     private func send(mode: String) {
         isSending = true
         let payload = AskRequest(highlighted_text: selectedText, question: question.isEmpty ? "Define this." : question,
-                                 book_title: title, mode: mode)
+                                 book_title: title, mode: mode, session_id: sessionID)
         var request = URLRequest(url: bookmarkAgentURL)
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(payload)
@@ -593,7 +594,7 @@ private struct AgentChatView: View {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         messages.append((true, text)); question = ""; sending = true
         let payload = AskRequest(highlighted_text: highlightedText.isEmpty ? "(No passage selected.)" : highlightedText,
-                                 question: text, book_title: bookTitle, mode: "chat")
+                                 question: text, book_title: bookTitle, mode: "chat", session_id: sessionID)
         var request = URLRequest(url: bookmarkAgentURL)
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(payload)
@@ -667,7 +668,7 @@ private final class BookmarkSpeechInput: NSObject, ObservableObject, SFSpeechRec
 
 private struct AskRequest: Codable {
     let highlighted_text: String; let question: String; let book_title: String
-    let mode: String
+    let mode: String; let session_id: String?
 }
 private struct AskResponse: Codable { let answer: String }
 
