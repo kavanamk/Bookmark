@@ -406,18 +406,8 @@ struct BookmarkLibraryView: View {
     #endif
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selected) {
-                Label("Home", systemImage: "house.fill").tag("Home")
-                Section("Folders") {
-                    ForEach(folders.sorted(), id: \.self) { folder in
-                        Label(folder.split(separator: "/").last.map(String.init) ?? folder, systemImage: "folder")
-                            .tag(folder)
-                    }
-                    Button { namingFolder = true } label: { Label("New folder", systemImage: "plus") }
-                }
-                Button(action: onSettings) { Label("Settings", systemImage: "gearshape") }
-            }.navigationTitle("bookmark.")
+        AnyView(NavigationSplitView {
+            LibrarySidebarView(folders: folders, selected: $selected, onSettings: onSettings)
         } detail: {
             LibraryDetailView(
                 selected: selected ?? "Home",
@@ -433,7 +423,8 @@ struct BookmarkLibraryView: View {
         }
         .onAppear { loadLibrary() }
         .tint(pink)
-        .fullScreenCover(item: $reading) { book in
+        .fullScreenCover(isPresented: Binding(get: { reading != nil }, set: { if !$0 { reading = nil } })) {
+            if let book = reading {
             NavigationStack {
                 PDFReaderScreen(url: book.url, title: book.title)
                     .toolbar {
@@ -442,12 +433,14 @@ struct BookmarkLibraryView: View {
                                 Image(systemName: "xmark.circle.fill")
                             }
                         }
+            }
                     }
             }
         }
-        .fullScreenCover(item: $readingHighlights) { file in
-            HighlightsReader(url: file)
+        .fullScreenCover(isPresented: Binding(get: { readingHighlights != nil }, set: { if !$0 { readingHighlights = nil } })) {
+            if let file = readingHighlights { HighlightsReader(url: file) }
         }
+        )
     }
 
     private func loadLibrary() {
@@ -502,6 +495,25 @@ struct BookmarkLibraryView: View {
                 print("Bookmark could not create highlights file: \(error.localizedDescription)")
             }
         }
+    }
+}
+
+private struct LibrarySidebarView: View {
+    let folders: [String]
+    @Binding var selected: String?
+    let onSettings: () -> Void
+
+    var body: some View {
+        List(selection: $selected) {
+            Label("Home", systemImage: "house.fill").tag("Home")
+            Section("Folders") {
+                ForEach(folders.sorted(), id: \.self) { folder in
+                    Label(folder.split(separator: "/").last.map(String.init) ?? folder, systemImage: "folder")
+                        .tag(folder)
+                }
+            }
+            Button(action: onSettings) { Label("Settings", systemImage: "gearshape") }
+        }.navigationTitle("bookmark.")
     }
 }
 
