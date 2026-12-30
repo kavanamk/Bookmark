@@ -537,13 +537,17 @@ private struct AgentChatView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                VStack(spacing: 4) {
-                    BookmarkMark(size: 30, blushy: true)
-                        .scaleEffect(mascotPulse ? 1.08 : 0.96)
-                        .animation(.easeInOut(duration: 0.35).repeatForever(autoreverses: true), value: mascotPulse)
-                    Text(speech.isListening ? "Listening…" : "Ask Bookmark anything")
-                        .font(.caption).foregroundStyle(.secondary)
-                }.padding(.top, 10)
+                if sending {
+                    SleepingBookmarkLoader()
+                } else {
+                    VStack(spacing: 4) {
+                        BookmarkMark(size: 30, blushy: true)
+                            .scaleEffect(mascotPulse ? 1.08 : 0.96)
+                            .animation(.easeInOut(duration: 0.35).repeatForever(autoreverses: true), value: mascotPulse)
+                        Text(speech.isListening ? "Listening…" : "Ask Bookmark anything")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }.padding(.top, 10)
+                }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if !highlightedText.isEmpty {
@@ -591,6 +595,23 @@ private struct AgentChatView: View {
             let answer = data.flatMap { try? JSONDecoder().decode(AskResponse.self, from: $0).answer } ?? "I couldn't answer that right now."
             DispatchQueue.main.async { messages.append((false, answer)); speech.speak(answer); sending = false }
         }.resume()
+    }
+}
+
+private struct SleepingBookmarkLoader: View {
+    @State private var drift = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            BookmarkMark(size: 30, blushy: true)
+                .opacity(0.72).offset(y: drift ? 2 : -2)
+            Text("Zzz").font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(pink).offset(x: drift ? 5 : 0, y: drift ? -8 : 2)
+            Text("Bookmark is waking up…").font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.top, 12)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: drift)
+        .onAppear { drift = true }
     }
 }
 
