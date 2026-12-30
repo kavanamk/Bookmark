@@ -199,6 +199,7 @@ struct BookmarkLibraryView: View {
     @State private var folderName = ""
     @State private var importError: String?
     @State private var reading: BookmarkBook?
+    @State private var readingHighlights: URL?
     private var visibleBooks: [BookmarkBook] {
         books.filter { book in
             (selected == nil || selected == "Home" || book.folder == selected)
@@ -315,17 +316,26 @@ struct BookmarkLibraryView: View {
                                             Text(book.title).font(.subheadline.weight(.medium)).lineLimit(1)
                                         }.foregroundStyle(ink)
                                     }.buttonStyle(.plain)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Label("Highlights", systemImage: "doc.text.fill")
-                                            .font(.caption.weight(.bold)).foregroundStyle(pink)
-                                        Text(book.title + "_highlights.md")
-                                            .font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
-                                        Text("Saved beside this PDF")
-                                            .font(.caption2).foregroundStyle(.secondary)
-                                    }
-                                    .padding(10)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(pink.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                                    Button {
+                                        readingHighlights = book.url.deletingLastPathComponent()
+                                            .appendingPathComponent(book.title + "_highlights.md")
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 10) {
+                                            ZStack(alignment: .topLeading) {
+                                                RoundedRectangle(cornerRadius: 7).fill(pink.opacity(0.16))
+                                                VStack(alignment: .leading, spacing: 8) {
+                                                    Label("HIGHLIGHTS", systemImage: "doc.text.fill")
+                                                        .font(.caption.bold()).foregroundStyle(pink)
+                                                    Spacer()
+                                                    Text(book.title + "_highlights.md")
+                                                        .font(.system(.body, design: .monospaced).weight(.medium))
+                                                        .lineLimit(5)
+                                                }.padding(15)
+                                            }.aspectRatio(0.75, contentMode: .fit)
+                                            Text("Open highlights")
+                                                .font(.subheadline.weight(.medium))
+                                        }.foregroundStyle(ink)
+                                    }.buttonStyle(.plain)
                                 }
                             }
                         }.padding(.vertical, 25)
@@ -387,6 +397,9 @@ struct BookmarkLibraryView: View {
                         }
                 }
             }
+            .fullScreenCover(item: $readingHighlights) { file in
+                HighlightsReader(url: file)
+            }
     }
 
     private func loadLibrary() {
@@ -441,6 +454,34 @@ struct BookmarkLibraryView: View {
                 print("Bookmark could not create highlights file: \(error.localizedDescription)")
             }
         }
+    }
+}
+
+private struct HighlightsReader: View {
+    let url: URL
+    @Environment(\.dismiss) private var dismiss
+    @State private var contents = ""
+
+    var body: some View {
+        NavigationStack {
+            TextEditor(text: $contents)
+                .font(.system(.body, design: .serif))
+                .scrollContentBackground(.hidden)
+                .padding()
+                .background(paper)
+                .foregroundStyle(ink)
+                .navigationTitle(url.deletingPathExtension().lastPathComponent)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+                .onAppear {
+                    contents = (try? String(contentsOf: url, encoding: .utf8)) ?? "No highlights yet."
+                }
+        }
+        .preferredColorScheme(.dark)
     }
 }
 
