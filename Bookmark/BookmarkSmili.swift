@@ -363,7 +363,7 @@ struct PDFReaderScreen: View {
     @State private var isDraggingBookmark = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack(alignment: .top) {
             PDFReader(url: url, highlightToken: highlightToken) { text in
                 selectedText = text
                 withAnimation(.easeInOut(duration: 0.18)) { hasSelection = !text.isEmpty }
@@ -415,13 +415,19 @@ struct PDFReaderScreen: View {
                         }
                         .padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                     }
-                    HStack(spacing: 10) {
-                        readerAction("Highlight", "square.and.arrow.down") { highlightToken += 1; saveHighlight() }
-                        readerAction("Define", "textformat") { send(mode: "define") }
+                    HStack(spacing: 8) {
+                        readerImageAction("Highlight", "Highlight") { highlightToken += 1; saveHighlight() }
+                        Button { showChat = true; voiceMode = false } label: {
+                            Image("AskAI").resizable().scaledToFit().frame(width: 58, height: 58)
+                        }
+                        if selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            .split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count == 1 {
+                            readerImageAction("Define", "Define") { send(mode: "define") }
+                        }
                     }
-                    .padding(8).background(.ultraThinMaterial, in: Capsule())
+                    .padding(8).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                 }
-                .padding(.horizontal, 14).padding(.bottom, 12)
+                .padding(.horizontal, 14).padding(.top, 78)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -440,6 +446,12 @@ struct PDFReaderScreen: View {
             Label(label, systemImage: icon).font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity).padding(.vertical, 9)
         }.buttonStyle(.borderedProminent).tint(pink)
+    }
+
+    private func readerImageAction(_ label: String, _ image: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(image).resizable().scaledToFit().frame(width: 58, height: 58)
+        }.accessibilityLabel(label)
     }
 
     private func saveHighlight() {
