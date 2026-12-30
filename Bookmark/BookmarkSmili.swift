@@ -283,7 +283,18 @@ struct BookmarkLibraryView: View {
         }.tint(pink)
             .onAppear {
                 if books.isEmpty, let bundled = Bundle.main.url(forResource: "kuhn-thomas-s-the-copernican-revolution", withExtension: "pdf") {
-                    books = [BookmarkBook(url: bundled, folder: nil)]
+                    let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    let folderName = "The Copernican Revolution"
+                    let folder = root.appendingPathComponent(folderName, isDirectory: true)
+                    let savedPDF = folder.appendingPathComponent("Thomas S The Copernican Revolution.pdf")
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    if !FileManager.default.fileExists(atPath: savedPDF.path) {
+                        try? FileManager.default.copyItem(at: bundled, to: savedPDF)
+                    }
+                    if FileManager.default.fileExists(atPath: savedPDF.path) {
+                        if !folders.contains(folderName) { folders.append(folderName) }
+                        books = [BookmarkBook(url: savedPDF, folder: folderName)]
+                    }
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
