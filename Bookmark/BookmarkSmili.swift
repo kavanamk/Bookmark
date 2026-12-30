@@ -641,22 +641,12 @@ struct PDFReaderScreen: View {
 
             GeometryReader { geometry in
                 ZStack {
-                    HStack(spacing: 8) {
-                        Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
-                            bundledPNG("Bookmark")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 62, height: 76)
-                                .contentShape(Rectangle())
-                        }
-                        VStack(spacing: 6) {
-                            Button { showChat = true; voiceMode = false } label: {
-                                bundledPNG("ChatBubble").resizable().scaledToFit().padding(9)
-                            }.frame(width: 38, height: 38)
-                            Button { showChat = true; voiceMode = true } label: {
-                                bundledPNG("Microphone").resizable().scaledToFit().padding(9)
-                            }.frame(width: 38, height: 38)
-                        }
+                    Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
+                        bundledPNG("Bookmark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 62, height: 76)
+                            .contentShape(Rectangle())
                     }
                     .padding(7)
                     .shadow(color: pink.opacity(0.28), radius: 10, y: 4)
