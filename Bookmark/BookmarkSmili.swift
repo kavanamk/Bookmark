@@ -295,19 +295,23 @@ struct BookmarkLibraryView: View {
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 22)], spacing: 25) {
                             ForEach(visibleBooks) { book in
-                                Button { reading = book } label: {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        ZStack(alignment: .topLeading) {
-                                            RoundedRectangle(cornerRadius: 7).fill(Color(red: 0.19, green: 0.15, blue: 0.19))
-                                            VStack(alignment: .leading) {
-                                                Text("PDF").font(.caption2.bold()).foregroundStyle(.secondary)
-                                                Spacer()
-                                                Text(book.title).font(.system(.title3, design: .serif).weight(.semibold)).lineLimit(4)
-                                            }.padding(15)
-                                        }.aspectRatio(0.75, contentMode: .fit)
-                                        Text(book.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                                    }.foregroundStyle(ink)
-                                }.buttonStyle(.plain)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Button { reading = book } label: {
+                                        VStack(alignment: .leading, spacing: 10) {
+                                            ZStack(alignment: .topLeading) {
+                                                RoundedRectangle(cornerRadius: 7).fill(Color(red: 0.19, green: 0.15, blue: 0.19))
+                                                VStack(alignment: .leading) {
+                                                    Text("PDF").font(.caption2.bold()).foregroundStyle(.secondary)
+                                                    Spacer()
+                                                    Text(book.title).font(.system(.title3, design: .serif).weight(.semibold)).lineLimit(4)
+                                                }.padding(15)
+                                            }.aspectRatio(0.75, contentMode: .fit)
+                                            Text(book.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                                        }.foregroundStyle(ink)
+                                    }.buttonStyle(.plain)
+                                    Label(book.title + "_highlights.md", systemImage: "doc.text")
+                                        .font(.caption).foregroundStyle(pink).lineLimit(1)
+                                }
                             }
                         }.padding(.vertical, 25)
                     }
