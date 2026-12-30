@@ -351,6 +351,7 @@ struct PDFReaderScreen: View {
     let title: String
     @State private var hasSelection = false
     @State private var selectedText = ""
+    @State private var selectionRect = CGRect.zero
     @State private var prompt: String?
     @State private var question = ""
     @State private var isSending = false
@@ -364,8 +365,9 @@ struct PDFReaderScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            PDFReader(url: url, highlightToken: highlightToken) { text in
+            PDFReader(url: url, highlightToken: highlightToken) { text, rect in
                 selectedText = text
+                selectionRect = rect
                 withAnimation(.easeInOut(duration: 0.18)) { hasSelection = !text.isEmpty }
                 if text.isEmpty { prompt = nil }
             }
@@ -427,7 +429,8 @@ struct PDFReaderScreen: View {
                     }
                     .padding(8).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                 }
-                .padding(.horizontal, 14).padding(.top, 78)
+                .position(x: max(150, min(selectionRect.midX, UIScreen.main.bounds.width - 150)),
+                          y: max(72, selectionRect.minY - 42))
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -671,9 +674,9 @@ private struct AskResponse: Codable { let answer: String }
 struct PDFReader: UIViewRepresentable {
     let url: URL
     let highlightToken: Int
-    let onSelectionChanged: (String) -> Void
+    let onSelectionChanged: (String, CGRect) -> Void
 
-    init(url: URL, highlightToken: Int = 0, onSelectionChanged: @escaping (String) -> Void = { _ in }) {
+    init(url: URL, highlightToken: Int = 0, onSelectionChanged: @escaping (String, CGRect) -> Void = { _, _ in }) {
         self.url = url
         self.highlightToken = highlightToken
         self.onSelectionChanged = onSelectionChanged
@@ -706,10 +709,15 @@ struct PDFReader: UIViewRepresentable {
     final class Coordinator: NSObject {
         var pdfView: PDFView?
         var lastHighlightToken = 0
-        let onSelectionChanged: (String) -> Void
-        init(onSelectionChanged: @escaping (String) -> Void) { self.onSelectionChanged = onSelectionChanged }
+        let onSelectionChanged: (String, CGRect) -> Void
+        init(onSelectionChanged: @escaping (String, CGRect) -> Void) { self.onSelectionChanged = onSelectionChanged }
         @objc func selectionChanged(_ notification: Notification) {
-            onSelectionChanged(pdfView?.currentSelection?.string ?? "")
+            guard let pdfView, let selection = pdfView.currentSelection else {
+                onSelectionChanged("", .zero); return
+            }
+            let page = selection.pages.first
+            let rect = page.map { pdfView.convert(selection.bounds(for: $0), from: $0) } ?? .zero
+            onSelectionChanged(selection.string ?? "", rect)
         }
         deinit { NotificationCenter.default.removeObserver(self) }
     }
