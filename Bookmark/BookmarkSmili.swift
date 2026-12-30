@@ -315,8 +315,17 @@ struct BookmarkLibraryView: View {
                                             Text(book.title).font(.subheadline.weight(.medium)).lineLimit(1)
                                         }.foregroundStyle(ink)
                                     }.buttonStyle(.plain)
-                                    Label(book.title + "_highlights.md", systemImage: "doc.text")
-                                        .font(.caption).foregroundStyle(pink).lineLimit(1)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Label("Highlights", systemImage: "doc.text.fill")
+                                            .font(.caption.weight(.bold)).foregroundStyle(pink)
+                                        Text(book.title + "_highlights.md")
+                                            .font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                                        Text("Saved beside this PDF")
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    .padding(10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(pink.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
                                 }
                             }
                         }.padding(.vertical, 25)
@@ -426,7 +435,11 @@ struct BookmarkLibraryView: View {
         let highlights = folder.appendingPathComponent(pdf.deletingPathExtension().lastPathComponent + "_highlights.md")
         if !FileManager.default.fileExists(atPath: highlights.path) {
             let header = "# Highlights — \(pdf.deletingPathExtension().lastPathComponent)\n\n"
-            try? header.data(using: .utf8)?.write(to: highlights)
+            do {
+                try Data(header.utf8).write(to: highlights, options: .atomic)
+            } catch {
+                print("Bookmark could not create highlights file: \(error.localizedDescription)")
+            }
         }
     }
 }
