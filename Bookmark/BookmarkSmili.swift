@@ -427,7 +427,8 @@ struct BookmarkLibraryView: View {
                 ink: ink,
                 pink: pink,
                 onOpenBook: { reading = $0 },
-                onOpenHighlights: { readingHighlights = $0 }
+                onOpenHighlights: { readingHighlights = $0 },
+                onSelectFolder: { selected = $0 }
             )
         }
         .onAppear { loadLibrary() }
@@ -498,6 +499,7 @@ private struct LibraryDetailView: View {
     let pink: Color
     let onOpenBook: (BookmarkBook) -> Void
     let onOpenHighlights: (URL) -> Void
+    let onSelectFolder: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -507,6 +509,20 @@ private struct LibraryDetailView: View {
                 Text("\(books.count) books").foregroundStyle(.secondary)
             }
             ScrollView {
+                if selected == "Home" {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 20)], spacing: 20) {
+                        ForEach(folders.sorted(), id: \.self) { folder in
+                            Button { onSelectFolder(folder) } label: {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Image(systemName: "folder.fill").font(.system(size: 52)).foregroundStyle(pink)
+                                    Text(folder.split(separator: "/").last.map(String.init) ?? folder).font(.headline)
+                                    Text("Open folder").font(.caption).foregroundStyle(.secondary)
+                                }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+                                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 20)], spacing: 20) {
                     ForEach(books) { book in
                         VStack(alignment: .leading, spacing: 8) {
