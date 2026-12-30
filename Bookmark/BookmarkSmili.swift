@@ -5,6 +5,7 @@ import UIKit
 import Security
 import Speech
 import AVFoundation
+import Combine
 
 // A native iPad UI starter. Add this file to a new iOS App target in Xcode.
 // UI only: the OpenAI connection and persistent storage are intentionally not connected.
@@ -183,7 +184,7 @@ struct BookmarkBook: Identifiable {
 struct BookmarkLibraryView: View {
     let onSettings: () -> Void
     @State private var folders: [String] = []
-    @State private var selected: String? = "All books"
+    @State private var selected: String? = "Home"
     @State private var books: [BookmarkBook] = []
     @State private var search = ""
     @State private var importing = false
@@ -193,7 +194,7 @@ struct BookmarkLibraryView: View {
     @State private var reading: BookmarkBook?
     private var visibleBooks: [BookmarkBook] {
         books.filter { book in
-            (selected == nil || selected == "All books" || book.folder == selected)
+            (selected == nil || selected == "Home" || book.folder == selected)
             && (search.isEmpty || book.title.localizedCaseInsensitiveContains(search))
         }
     }
@@ -201,10 +202,13 @@ struct BookmarkLibraryView: View {
         NavigationSplitView {
             List(selection: $selected) {
                 Section {
-                    Label("All books", systemImage: "square.grid.2x2").tag("All books")
+                    Label("Home", systemImage: "house.fill").tag("Home")
                 }
                 Section("Folders") {
-                    ForEach(folders, id: \.self) { folder in Label(folder, systemImage: "folder").tag(folder) }
+                    ForEach(folders.sorted(), id: \.self) { folder in
+                        Label(folder, systemImage: "folder").tag(folder)
+                            .padding(.leading, CGFloat(max(0, folder.components(separatedBy: "/").count - 1) * 14))
+                    }
                     Button { namingFolder = true } label: { Label("New folder", systemImage: "plus") }
                 }
                 Section { Button(action: onSettings) { Label("Settings", systemImage: "gearshape") } }
@@ -222,7 +226,7 @@ struct BookmarkLibraryView: View {
         } detail: {
             VStack(spacing: 0) {
                 HStack {
-                    Text(selected ?? "All books").font(.system(size: 34, weight: .semibold)).tracking(-1)
+                    Text(selected ?? "Home").font(.system(size: 34, weight: .semibold)).tracking(-1)
                     Spacer()
                     Menu {
                         Button { namingFolder = true } label: {
@@ -287,11 +291,16 @@ struct BookmarkLibraryView: View {
                     for source in try result.get() {
                         let authorized = source.startAccessingSecurityScopedResource()
                         defer { if authorized { source.stopAccessingSecurityScopedResource() } }
-                        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                        let parent = selected == nil || selected == "Home" ? root : root.appendingPathComponent(selected!)
+                        let folderName = source.deletingPathExtension().lastPathComponent
+                        let directory = parent.appendingPathComponent(folderName, isDirectory: true)
                         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                         let destination = directory.appendingPathComponent(source.lastPathComponent)
                         try FileManager.default.copyItem(at: source, to: destination)
-                        books.append(BookmarkBook(url: destination, folder: selected == "All books" ? nil : selected))
+                        let folderPath = selected == nil || selected == "Home" ? folderName : selected! + "/" + folderName
+                        if !folders.contains(folderPath) { folders.append(folderPath) }
+                        books.append(BookmarkBook(url: destination, folder: folderPath))
                     }
                 } catch { importError = error.localizedDescription }
             }
@@ -299,7 +308,10 @@ struct BookmarkLibraryView: View {
                 TextField("Folder name", text: $folderName)
                 Button("Create") {
                     let name = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !name.isEmpty, !folders.contains(name), name != "All books" { folders.append(name); selected = name }
+                    if !name.isEmpty {
+                        let path = selected == nil || selected == "Home" ? name : selected! + "/" + name
+                        if !folders.contains(path) { folders.append(path); selected = path }
+                    }
                     folderName = ""
                 }
                 Button("Cancel", role: .cancel) { folderName = "" }
@@ -596,7 +608,7 @@ private final class BookmarkSpeechInput: NSObject, ObservableObject, SFSpeechRec
         let input = audioEngine.inputNode
         let format = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { request.append($0) }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
         recognizer?.recognitionTask(with: request) { [weak self] result, _ in
             if let text = result?.bestTranscription.formattedString { DispatchQueue.main.async { self?.transcript = text } }
         }
