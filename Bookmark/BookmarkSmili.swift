@@ -375,7 +375,10 @@ struct PDFReaderScreen: View {
                 ZStack {
                     HStack(spacing: 8) {
                         Button { if !isDraggingBookmark { showChat = true; voiceMode = false } } label: {
-                            Image("Bookmark").resizable().scaledToFit().frame(width: 62, height: 76)
+                            Image(systemName: "bookmark.fill")
+                                .font(.system(size: 38, weight: .bold))
+                                .foregroundStyle(pink)
+                                .frame(width: 62, height: 76)
                         }
                         VStack(spacing: 6) {
                             Button { showChat = true; voiceMode = false } label: {
