@@ -523,19 +523,31 @@ private struct LibraryDetailView: View {
                         }
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 20)], spacing: 20) {
-                    ForEach(books) { book in
-                        VStack(alignment: .leading, spacing: 8) {
+                if selected != "Home" {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 20)], spacing: 20) {
+                        ForEach(books) { book in
                             Button { onOpenBook(book) } label: {
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(Color(red: 0.19, green: 0.15, blue: 0.19))
-                                    .overlay(Text(book.title).font(.title3.weight(.semibold)).padding().foregroundStyle(ink))
-                                    .aspectRatio(0.75, contentMode: .fit)
+                                VStack(alignment: .leading, spacing: 10) {
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(Color(red: 0.19, green: 0.15, blue: 0.19))
+                                        .overlay(Text("PDF\n\n" + book.title).font(.title3.weight(.semibold)).padding().foregroundStyle(ink))
+                                        .aspectRatio(0.75, contentMode: .fit)
+                                    Text(book.title).lineLimit(1)
+                                }
                             }.buttonStyle(.plain)
-                            Text(book.title).lineLimit(1)
-                            Button("Open highlights") {
+                            Button {
                                 onOpenHighlights(book.url.deletingLastPathComponent().appendingPathComponent(book.title + "_highlights.md"))
-                            }.foregroundStyle(pink)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(pink.opacity(0.16))
+                                        .overlay(Text("HIGHLIGHTS\n\n" + book.title + "_highlights.md")
+                                            .font(.system(.body, design: .monospaced).weight(.medium))
+                                            .padding().foregroundStyle(pink))
+                                        .aspectRatio(0.75, contentMode: .fit)
+                                    Text("Open highlights").lineLimit(1)
+                                }
+                            }.buttonStyle(.plain)
                         }
                     }
                 }
