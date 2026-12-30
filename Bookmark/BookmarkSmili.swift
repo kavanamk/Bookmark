@@ -217,8 +217,9 @@ struct BookmarkLibraryView: View {
         try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         return home
     }
+    #if false
     var body: some View {
-        NavigationSplitView {
+        AnyView(NavigationSplitView {
             List(selection: $selected) {
                 Section {
                     Label("Home", systemImage: "house.fill").tag("Home")
@@ -243,7 +244,7 @@ struct BookmarkLibraryView: View {
                 .navigationSplitViewColumnWidth(min: 205, ideal: 245, max: 280)
                 .listStyle(.sidebar)
         } detail: {
-            VStack(spacing: 0) {
+            AnyView(VStack(spacing: 0) {
                 HStack {
                     Text(selected ?? "Home").font(.system(size: 34, weight: .semibold)).tracking(-1)
                     Spacer()
@@ -341,7 +342,7 @@ struct BookmarkLibraryView: View {
                         }.padding(.vertical, 25)
                     }
                 }
-            }.padding(32).background(paper).foregroundStyle(ink)
+            }.padding(32).background(paper).foregroundStyle(ink))
         }.tint(pink)
             .onAppear {
                 loadLibrary()
@@ -400,6 +401,37 @@ struct BookmarkLibraryView: View {
             .fullScreenCover(item: $readingHighlights) { file in
                 HighlightsReader(url: file)
             }
+        )
+    }
+    #endif
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selected) {
+                Label("Home", systemImage: "house.fill").tag("Home")
+                Section("Folders") {
+                    ForEach(folders.sorted(), id: \.self) { folder in
+                        Label(folder.split(separator: "/").last.map(String.init) ?? folder, systemImage: "folder")
+                            .tag(folder)
+                    }
+                    Button { namingFolder = true } label: { Label("New folder", systemImage: "plus") }
+                }
+                Button(action: onSettings) { Label("Settings", systemImage: "gearshape") }
+            }.navigationTitle("bookmark.")
+        } detail: {
+            LibraryDetailView(
+                selected: selected ?? "Home",
+                folders: folders,
+                books: visibleBooks,
+                paper: paper,
+                ink: ink,
+                pink: pink,
+                onOpenBook: { reading = $0 },
+                onOpenHighlights: { readingHighlights = $0 }
+            )
+        }
+        .onAppear { loadLibrary() }
+        .tint(pink)
     }
 
     private func loadLibrary() {
@@ -454,6 +486,45 @@ struct BookmarkLibraryView: View {
                 print("Bookmark could not create highlights file: \(error.localizedDescription)")
             }
         }
+    }
+}
+
+private struct LibraryDetailView: View {
+    let selected: String
+    let folders: [String]
+    let books: [BookmarkBook]
+    let paper: Color
+    let ink: Color
+    let pink: Color
+    let onOpenBook: (BookmarkBook) -> Void
+    let onOpenHighlights: (URL) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack {
+                Text(selected).font(.largeTitle.bold())
+                Spacer()
+                Text("\(books.count) books").foregroundStyle(.secondary)
+            }
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 20)], spacing: 20) {
+                    ForEach(books) { book in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button { onOpenBook(book) } label: {
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(Color(red: 0.19, green: 0.15, blue: 0.19))
+                                    .overlay(Text(book.title).font(.title3.weight(.semibold)).padding().foregroundStyle(ink))
+                                    .aspectRatio(0.75, contentMode: .fit)
+                            }.buttonStyle(.plain)
+                            Text(book.title).lineLimit(1)
+                            Button("Open highlights") {
+                                onOpenHighlights(book.url.deletingLastPathComponent().appendingPathComponent(book.title + "_highlights.md"))
+                            }.foregroundStyle(pink)
+                        }
+                    }
+                }
+            }
+        }.padding(32).background(paper).foregroundStyle(ink)
     }
 }
 
