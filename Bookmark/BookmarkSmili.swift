@@ -415,17 +415,8 @@ struct PDFReaderScreen: View {
                         }
                         .padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                     }
-                    if prompt?.hasPrefix("What would you like") == true {
-                        HStack {
-                            TextField("Ask about this passage…", text: $question)
-                            Button { send(mode: "chat") } label: {
-                                Image(systemName: isSending ? "hourglass" : "paperplane.fill")
-                            }.disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
-                        }.padding(10).background(fieldColor, in: RoundedRectangle(cornerRadius: 12))
-                    }
                     HStack(spacing: 10) {
                         readerAction("Highlight", "square.and.arrow.down") { highlightToken += 1; saveHighlight() }
-                        readerAction("Bookmark", "bookmark.fill") { prompt = "What would you like to know about this?" }
                         readerAction("Define", "textformat") { send(mode: "define") }
                     }
                     .padding(8).background(.ultraThinMaterial, in: Capsule())
